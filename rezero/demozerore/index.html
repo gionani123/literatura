@@ -1,1 +1,784 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07050f">
+<title>Demo · Re:Zero</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond/index.css">
+<style>
+:root{
+  --ac:#b7a0ff;          /* lila plata (Emilia) */
+  --ac-claro:#eee8ff;
+  --hielo:#8fd0ff;       /* azul hielo / Rem */
+  --rojo:#d63d66;        /* carmesí: retorno por muerte */
+  --tinta:#07050f;
+  --texto:#e7e4f3;
+  --display:"Cinzel","Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --cuerpo:"Cormorant Garamond",Georgia,serif;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --item-h:70px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--tinta);color:var(--texto);font-family:var(--cuerpo);
+  overflow:hidden;overscroll-behavior:none;
+}
+img{display:block;max-width:100%}
+button,a.btn{font-family:var(--ui);cursor:pointer}
+
+/* ---------- fondo ---------- */
+#fondo{position:fixed;inset:0;z-index:0;overflow:hidden;background:#07050f}
+#fondo .capa{
+  position:absolute;inset:-8%;background-size:cover;background-position:center;
+  filter:blur(46px) saturate(.8) brightness(.42);
+  opacity:0;transition:opacity 1.1s ease;transform:scale(1.12);
+}
+#fondo .capa.on{opacity:1}
+#fondo::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(1000px 700px at 74% 40%, rgba(110,80,210,.28), transparent 62%),
+    radial-gradient(800px 560px at 10% 82%, rgba(214,61,102,.13), transparent 70%),
+    radial-gradient(700px 500px at 92% 100%, rgba(80,170,240,.12), transparent 70%),
+    linear-gradient(180deg, rgba(6,4,14,.82), rgba(6,4,14,.5) 42%, rgba(6,4,14,.92));
+}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ---------- layout ---------- */
+#app{
+  position:relative;z-index:2;height:100%;display:grid;
+  grid-template-columns:minmax(360px,42%) 1fr;
+  grid-template-areas:"rueda arte";
+  opacity:0;transition:opacity .9s ease .1s;
+}
+#app.listo{opacity:1}
+
+/* ---------- panel arte ---------- */
+#arte{
+  grid-area:arte;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;padding:30px 40px 56px;min-height:0;
+}
+#marco{
+  position:relative;flex:1 1 auto;min-height:0;width:100%;max-width:440px;
+  display:flex;align-items:center;justify-content:center;
+}
+#marco .portada{
+  position:absolute;max-height:100%;max-width:100%;width:auto;height:auto;
+  object-fit:contain;border-radius:8px;
+  box-shadow:0 34px 70px rgba(0,0,0,.72), 0 0 0 1px rgba(183,160,255,.30), 0 0 70px rgba(150,120,240,.18);
+  opacity:0;transform:translateY(16px) scale(.97);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.22,.9,.3,1);
+}
+#marco .portada.on{opacity:1;transform:none}
+#ficha{text-align:center;max-width:540px;width:100%}
+#ficha .tomo{
+  font-family:var(--ui);font-size:11px;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--hielo);opacity:.9;margin-bottom:8px;
+}
+#ficha h1{
+  font-family:var(--display);font-weight:700;line-height:1.14;
+  font-size:clamp(22px,2.5vw,36px);color:var(--ac-claro);
+  text-shadow:0 2px 28px rgba(183,160,255,.45);
+}
+#ficha .sub{font-size:16px;opacity:.6;margin-top:6px;font-style:italic}
+
+/* tira de tomos del arco */
+#tomos{
+  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;
+}
+.mini{
+  position:relative;width:46px;height:64px;border-radius:5px;overflow:hidden;padding:0;
+  border:1px solid rgba(183,160,255,.25);background:rgba(18,10,36,.7);
+  opacity:.5;transition:.25s;
+}
+.mini img{width:100%;height:100%;object-fit:cover}
+.mini span{
+  position:absolute;left:0;right:0;bottom:0;text-align:center;padding:2px 0;
+  font:700 10px var(--ui);color:var(--ac-claro);background:rgba(7,5,15,.78);
+}
+.mini:hover{opacity:.85}
+.mini.on{opacity:1;border-color:var(--ac);box-shadow:0 0 22px rgba(183,160,255,.6);transform:translateY(-4px)}
+
+#leer{
+  margin-top:16px;display:inline-flex;align-items:center;gap:10px;
+  padding:13px 30px;border:1px solid rgba(183,160,255,.55);border-radius:999px;
+  background:linear-gradient(180deg,rgba(183,160,255,.18),rgba(183,160,255,.05));
+  color:var(--ac-claro);font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;
+  font-weight:600;transition:.25s;text-decoration:none;
+}
+#leer:hover{background:var(--ac);color:#150c2c;border-color:var(--ac);box-shadow:0 0 34px rgba(183,160,255,.5)}
+
+/* ---------- rueda ---------- */
+#rueda{
+  grid-area:rueda;position:relative;min-height:0;overflow:hidden;
+  display:flex;align-items:center;touch-action:pan-y;
+}
+#rueda::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg, rgba(6,3,14,.55), transparent 72%);
+}
+#haz{
+  position:absolute;left:0;right:6%;top:50%;height:var(--item-h);
+  transform:translateY(-50%);pointer-events:none;
+  background:linear-gradient(90deg, rgba(183,160,255,.17), rgba(183,160,255,.04) 55%, transparent);
+  border-top:1px solid rgba(183,160,255,.22);border-bottom:1px solid rgba(183,160,255,.22);
+}
+#haz::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac);box-shadow:0 0 18px var(--ac), 0 0 34px rgba(214,61,102,.45)}
+#pista{position:absolute;inset:0}
+.item{
+  position:absolute;left:0;width:94%;height:var(--item-h);
+  top:calc(50% - (var(--item-h) / 2));
+  display:flex;align-items:center;gap:16px;padding:0 20px 0 30px;
+  transform-origin:left center;cursor:pointer;will-change:transform,opacity;
+  transition:transform .46s cubic-bezier(.22,.85,.28,1), opacity .4s ease, filter .4s ease;
+}
+.item .num{
+  flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(183,160,255,.38);font-family:var(--ui);font-size:13px;font-weight:700;
+  color:rgba(183,160,255,.8);background:rgba(10,6,24,.55);transition:.3s;
+}
+.item .txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.item .tit{
+  font-family:var(--display);font-size:20px;line-height:1.1;font-weight:400;
+  color:rgba(231,228,243,.62);transition:.3s;white-space:nowrap;
+}
+.item .rng{
+  font-family:var(--ui);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(143,208,255,.5);transition:.3s;
+}
+.item.sel .tit{color:var(--ac-claro);font-weight:700;font-size:24px;text-shadow:0 0 28px rgba(183,160,255,.55)}
+.item.sel .rng{color:var(--hielo)}
+.item.sel .num{border-color:var(--ac);color:#150c2c;background:var(--ac);box-shadow:0 0 22px rgba(183,160,255,.6)}
+.item:not(.sel){filter:blur(.3px)}
+
+/* ---------- hud ---------- */
+#hud{
+  position:fixed;z-index:4;left:0;right:0;bottom:0;padding:14px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  font-family:var(--ui);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(231,228,243,.42);pointer-events:none;
+}
+#hud .k{
+  display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;margin:0 3px;
+  border:1px solid rgba(231,228,243,.22);border-radius:5px;font-size:10px;color:rgba(231,228,243,.62);
+}
+#son{
+  pointer-events:auto;background:rgba(10,6,24,.6);border:1px solid rgba(183,160,255,.32);
+  color:var(--ac);border-radius:999px;padding:8px 16px;font-size:11px;letter-spacing:.16em;
+}
+#son:hover{background:rgba(183,160,255,.18)}
+#pos{font-family:var(--display);color:var(--ac);font-size:13px;letter-spacing:.2em}
+
+/* ---------- puerta ---------- */
+#puerta{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(900px 600px at 50% 46%, #1b1038, #05030c 72%);
+  cursor:pointer;transition:opacity .8s ease, visibility .8s;padding:24px;
+}
+#puerta.fuera{opacity:0;visibility:hidden;pointer-events:none}
+#puerta .marca{font-family:var(--ui);font-size:11px;letter-spacing:.44em;color:var(--hielo);opacity:.85}
+#puerta h2{
+  font-family:var(--display);font-weight:700;color:var(--ac-claro);margin:16px 0 14px;
+  font-size:clamp(34px,8vw,76px);line-height:1.05;
+  text-shadow:0 0 54px rgba(183,160,255,.5), 0 0 90px rgba(214,61,102,.22);
+}
+#puerta p{font-size:clamp(17px,2.2vw,22px);opacity:.7;font-style:italic;max-width:560px;margin:0 auto;line-height:1.5}
+#puerta .entrar{
+  margin-top:34px;display:inline-block;padding:15px 44px;border-radius:999px;
+  border:1px solid rgba(183,160,255,.55);color:var(--ac-claro);font-family:var(--ui);
+  font-size:12px;letter-spacing:.3em;text-transform:uppercase;
+  animation:latir 2.6s ease-in-out infinite;
+}
+@keyframes latir{0%,100%{box-shadow:0 0 0 rgba(183,160,255,0)}50%{box-shadow:0 0 44px rgba(183,160,255,.45)}}
+
+/* ---------- lector ---------- */
+#lector{
+  position:fixed;inset:0;z-index:60;background:#0a0812;display:none;
+  grid-template-rows:auto 1fr;
+}
+#lector.abierto{display:grid}
+#barra{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap;
+  background:rgba(12,8,26,.96);border-bottom:1px solid rgba(183,160,255,.2);
+  font-family:var(--ui);
+}
+#barra .tit{
+  font-family:var(--display);color:var(--ac-claro);font-size:15px;
+  flex:1 1 180px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bt{
+  background:rgba(183,160,255,.1);border:1px solid rgba(183,160,255,.3);color:var(--ac-claro);
+  border-radius:8px;padding:8px 13px;font-size:12px;text-decoration:none;display:inline-flex;
+  align-items:center;gap:6px;white-space:nowrap;transition:.2s;
+}
+.bt:hover{background:rgba(183,160,255,.26)}
+.bt:disabled{opacity:.3;cursor:default}
+#pag{font-size:12px;color:rgba(231,228,243,.65);min-width:74px;text-align:center}
+#visor{
+  position:relative;overflow:auto;background:#130f20;padding:16px 10px 60px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  min-height:0;-webkit-overflow-scrolling:touch;
+}
+.hoja{
+  background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.55);width:100%;max-width:980px;
+  display:grid;place-items:center;color:#777;font-family:var(--ui);font-size:12px;
+}
+.hoja canvas{display:block;width:100%;height:auto}
+#frame{flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;background:#130f20}
+#aviso{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;
+  font-family:var(--ui);font-size:13px;color:rgba(231,228,243,.8);max-width:420px;padding:26px;
+  background:rgba(12,8,26,.9);border:1px solid rgba(183,160,255,.25);border-radius:14px;
+}
+#aviso .sp{
+  width:30px;height:30px;margin:0 auto 14px;border-radius:50%;
+  border:2px solid rgba(183,160,255,.25);border-top-color:var(--ac);animation:gira .8s linear infinite;
+}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* ---------- movil ---------- */
+@media (max-width:900px){
+  :root{--item-h:58px}
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,52vh) minmax(0,1fr);grid-template-areas:"arte" "rueda"}
+  #arte{padding:16px 16px 6px;gap:8px}
+  #ficha h1{font-size:clamp(18px,5.2vw,26px)}
+  #ficha .sub{font-size:14px;margin-top:3px}
+  #ficha .tomo{margin-bottom:4px}
+  #tomos{gap:7px;margin-top:8px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 2px}
+  #ficha{overflow:hidden}
+  .mini{flex:none;width:34px;height:48px}
+  #leer{margin-top:8px;padding:10px 24px}
+  .item{width:100%;padding:0 14px 0 18px;gap:12px}
+  .item .tit{font-size:17px}
+  .item.sel .tit{font-size:20px}
+  .item .num{width:30px;height:30px;font-size:12px}
+  #hud{font-size:10px;padding:10px 14px}
+  #hud .pistas{display:none}
+  #barra{padding:8px 10px;gap:7px}
+  #barra .tit{flex-basis:100%;font-size:14px;order:-1}
+  .bt{padding:7px 11px;font-size:11.5px}
+}
+@media (max-height:620px) and (min-width:901px){ :root{--item-h:56px} }
+</style>
+</head>
+<body>
+
+<div id="fondo"><div class="capa" id="capaA"></div><div class="capa" id="capaB"></div></div>
+<canvas id="fx"></canvas>
+
+<main id="app">
+  <section id="arte">
+    <div id="marco">
+      <img class="portada" id="portA" alt="" decoding="async">
+      <img class="portada" id="portB" alt="" decoding="async">
+    </div>
+    <div id="ficha">
+      <div class="tomo" id="arcoTxt">Arco 1</div>
+      <h1 id="titulo">—</h1>
+      <div class="sub" id="sub">—</div>
+      <div id="tomos"></div>
+    </div>
+  </section>
+
+  <section id="rueda">
+    <div id="haz"></div>
+    <div id="pista"></div>
+  </section>
+</main>
+
+<div id="hud">
+  <button id="son">♪ Sonido</button>
+  <div class="pistas"><span class="k">↑</span><span class="k">↓</span> arcos &nbsp;·&nbsp; <span class="k">←</span><span class="k">→</span> tomos</div>
+  <div id="pos">1 / 7</div>
+</div>
+
+<div id="puerta">
+  <div>
+    <div class="marca">Starting Life in Another World</div>
+    <h2>Re:Zero</h2>
+    <p id="frase"></p>
+    <div class="entrar">Pulsa para entrar</div>
+  </div>
+</div>
+
+<div id="lector">
+  <div id="barra">
+    <button class="bt" id="cerrar">← Volver</button>
+    <div class="tit" id="ltit"></div>
+    <button class="bt" id="ant">‹</button>
+    <span id="pag">— / —</span>
+    <button class="bt" id="sig">›</button>
+    <button class="bt" id="menos">A−</button>
+    <button class="bt" id="mas">A+</button>
+    <a class="bt" id="nueva" target="_blank" rel="noopener">Abrir ↗</a>
+    <a class="bt" id="baja" download>Descargar</a>
+  </div>
+  <div id="visor"><div id="aviso"><div class="sp"></div>Abriendo el libro…</div></div>
+</div>
+
+<script>
+/* =======================================================================
+   AJUSTES RÁPIDOS
+   ======================================================================= */
+const CFG = {
+  // Carpeta "resueño" en R2 (la ñ va codificada: %C3%B1)
+  BASE    : 'https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/libros/resue%C3%B1o/',
+  // Los mp3 están en la carpeta "rezero" (un nivel arriba de esta página)
+  MUSICA  : '../re1.mp3',   // bgm de fondo, en bucle
+  SONIDO  : '../re2.mp3',   // suena al cambiar de arco / tomo
+  SFX_MS  : 2200,           // duración del sonido al cambiar (0 = completo)
+  VOL_MUS : 0.38,
+  VOL_SFX : 0.80,
+  WORKER  : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  AUTOR   : 'Tappei Nagatsuki',
+  FRASE   : 'Comencemos una vida en otro mundo, desde cero.'
+};
+
+const rango = (a,b)=> Array.from({length:b-a+1}, (_,i)=> a+i);
+const ARCOS = [
+  {n:1, tomos:rango(1,1)},
+  {n:2, tomos:rango(2,3)},
+  {n:3, tomos:rango(4,9)},
+  {n:4, tomos:rango(10,15)},
+  {n:5, tomos:rango(16,20)},
+  {n:6, tomos:rango(21,25)},
+  {n:7, tomos:rango(26,31)}
+];
+ARCOS.forEach(a=>{
+  const t = a.tomos;
+  a.rng = t.length === 1 ? 'Tomo ' + t[0] : 'Tomos ' + t[0] + ' – ' + t[t.length-1];
+});
+
+// Un objeto por tomo: PDF como Re{n}.pdf, portada como image/re{n}.png
+const VOLS = {};
+function VOL(n){
+  if(!VOLS[n]) VOLS[n] = {
+    n,
+    url : CFG.BASE + 'Re' + n + '.pdf',
+    imgs: [ CFG.BASE + 'image/re' + n + '.png',
+            CFG.BASE + 'image/Re' + n + '.png',
+            CFG.BASE + 're' + n + '.png' ]
+  };
+  return VOLS[n];
+}
+
+const $ = s => document.querySelector(s);
+const TOTAL = ARCOS.length;
+let idx = 0, ti = 0, listo = false;
+const arco  = ()=> ARCOS[idx];
+const volAct = ()=> VOL(arco().tomos[ti]);
+
+$('#frase').textContent = CFG.FRASE;
+
+/* =======================================================================
+   AUDIO
+   ======================================================================= */
+const mus = new Audio(CFG.MUSICA); mus.loop = true; mus.volume = 0; mus.preload = 'auto';
+const sfx = new Audio(CFG.SONIDO); sfx.volume = CFG.VOL_SFX; sfx.preload = 'auto';
+let silencio = false, tSfx = null, tFade = null;
+
+function fade(el, a, ms){
+  clearInterval(el._f);
+  const ini = el.volume, t0 = performance.now();
+  el._f = setInterval(()=>{
+    const p = Math.min(1, (performance.now()-t0)/ms);
+    el.volume = Math.max(0, Math.min(1, ini + (a-ini)*p));
+    if(p>=1) clearInterval(el._f);
+  }, 30);
+}
+function musica(on){
+  if(on && !silencio){ mus.play().catch(()=>{}); fade(mus, CFG.VOL_MUS, 700); }
+  else { fade(mus, 0, 400); setTimeout(()=>{ if(mus.volume<0.02) mus.pause(); }, 450); }
+}
+function pitido(){
+  if(silencio) return;
+  clearTimeout(tSfx); clearTimeout(tFade);
+  try{ sfx.pause(); sfx.currentTime = 0; sfx.volume = CFG.VOL_SFX; sfx.play().catch(()=>{}); }catch(e){}
+  fade(mus, CFG.VOL_MUS*0.35, 160);
+  tFade = setTimeout(()=>{ if(!lectorAbierto) fade(mus, CFG.VOL_MUS, 900); }, 500);
+  if(CFG.SFX_MS > 0){
+    tSfx = setTimeout(()=>{ fade(sfx, 0, 450); setTimeout(()=>{ sfx.pause(); sfx.volume = CFG.VOL_SFX; }, 470); }, CFG.SFX_MS);
+  }
+}
+$('#son').addEventListener('click', e=>{
+  e.stopPropagation(); silencio = !silencio;
+  $('#son').textContent = silencio ? '♪ Silencio' : '♪ Sonido';
+  if(silencio){ mus.pause(); sfx.pause(); } else if(!lectorAbierto){ musica(true); }
+});
+
+/* =======================================================================
+   RUEDA (arcos)
+   ======================================================================= */
+const pista = $('#pista'), rueda = $('#rueda');
+let M = { radio:460, ang:12, vis:3 };
+
+function medir(){
+  const movil = window.matchMedia('(max-width:900px)').matches;
+  const h = rueda.clientHeight || 600;
+  M.vis   = movil ? 2 : 3;
+  M.ang   = movil ? 16 : 12;
+  M.radio = Math.max(200, Math.min(h * 0.60, 520));
+}
+
+const nodos = ARCOS.map((a,i)=>{
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = '<span class="num">'+a.n+'</span><span class="txt"><span class="tit">Arco '+a.n+'</span><span class="rng">'+a.rng+'</span></span>';
+  d.addEventListener('click', ()=>{ if(i === idx) abrir(); else irArco(i); });
+  pista.appendChild(d);
+  return d;
+});
+
+function delta(i){ return ((i - idx + TOTAL*1.5) % TOTAL) - TOTAL/2; }
+
+function pintarRueda(){
+  nodos.forEach((el,i)=>{
+    const d  = delta(i);
+    const a  = d * M.ang * Math.PI/180;
+    const y  = M.radio * Math.sin(a);
+    const x  = -(M.radio - M.radio*Math.cos(a)) * 0.8;
+    const ad = Math.abs(d);
+    const es = Math.max(.6, 1 - ad*0.11);
+    const op = ad > M.vis + .6 ? 0 : Math.max(0, 1 - ad*0.26);
+    el.style.transform = 'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+(d*M.ang*0.55).toFixed(2)+'deg) scale('+es.toFixed(3)+')';
+    el.style.opacity = op;
+    el.style.pointerEvents = op < .12 ? 'none' : 'auto';
+    el.classList.toggle('sel', i === idx);
+  });
+}
+
+/* =======================================================================
+   PANEL DE ARTE
+   ======================================================================= */
+let frente = 0;
+const ports = [$('#portA'), $('#portB')];
+const capas = [$('#capaA'), $('#capaB')];
+
+// Prueba varias rutas hasta que una cargue (y recuerda la que funcionó).
+function resolverImg(v, ok, mal){
+  if(v.imgOk) return ok(v.imgOk);
+  const cand = v.imgs.slice();
+  (function probar(){
+    if(!cand.length) return mal();
+    const u = cand.shift(), t = new Image();
+    t.onload  = ()=>{ v.imgOk = u; ok(u); };
+    t.onerror = probar;
+    t.src = u;
+  })();
+}
+
+function construirTira(){
+  const cont = $('#tomos'); cont.innerHTML = '';
+  const a = arco();
+  if(a.tomos.length < 2){ cont.style.display = 'none'; return; }
+  cont.style.display = '';
+  a.tomos.forEach((n,i)=>{
+    const b = document.createElement('button');
+    b.className = 'mini'; b.title = 'Tomo ' + n;
+    const im = document.createElement('img'); im.alt = 'Tomo ' + n; im.decoding = 'async';
+    const sp = document.createElement('span'); sp.textContent = n;
+    b.appendChild(im); b.appendChild(sp);
+    b.addEventListener('click', ()=> irTomo(i));
+    cont.appendChild(b);
+    resolverImg(VOL(n), u=>{ im.src = u; }, ()=>{});
+  });
+}
+
+function pintarArte(rehacer){
+  const a = arco(), v = volAct();
+  $('#arcoTxt').textContent = 'Arco ' + a.n;
+  $('#titulo').textContent  = 'Tomo ' + v.n;
+  $('#sub').textContent     = 'Re:Zero · ' + CFG.AUTOR;
+  $('#nueva').href = v.url; $('#baja').href = v.url;
+  $('#pos').textContent = (idx+1) + ' / ' + TOTAL;
+
+  if(rehacer) construirTira();
+  [...$('#tomos').children].forEach((b,i)=> b.classList.toggle('on', i === ti));
+
+  const sig = 1 - frente, img = ports[sig], cap = capas[sig];
+  resolverImg(v, u=>{
+    if(volAct() !== v) return;                 // ya cambió de tomo
+    img.src = u; img.alt = 'Portada del tomo ' + v.n;
+    cap.style.backgroundImage = 'url("'+u+'")';
+    ports[frente].classList.remove('on'); capas[frente].classList.remove('on');
+    img.classList.add('on'); cap.classList.add('on');
+    frente = sig;
+  }, ()=>{
+    console.warn('No se encontró la portada del tomo', v.n, '→ revisa:', v.imgs);
+    ports[frente].classList.remove('on'); capas[frente].classList.remove('on');
+  });
+
+  // precarga de las portadas del arco
+  a.tomos.forEach(n=> resolverImg(VOL(n), ()=>{}, ()=>{}));
+}
+
+/* =======================================================================
+   NAVEGACIÓN
+   ======================================================================= */
+function irArco(n, mudo){
+  const ant = idx;
+  idx = (n + TOTAL) % TOTAL;
+  if(idx === ant && listo) return;
+  ti = 0;
+  pintarRueda(); pintarArte(true);
+  if(listo && !mudo) pitido();
+}
+const moverArco = p => irArco(idx + p);
+
+function irTomo(i){
+  const t = arco().tomos;
+  if(t.length < 2) return;
+  const n = (i + t.length) % t.length;
+  if(n === ti) return;
+  ti = n; pintarArte(false);
+  if(listo) pitido();
+}
+const moverTomo = p => irTomo(ti + p);
+
+document.addEventListener('keydown', e=>{
+  if(lectorAbierto){
+    if(e.key === 'Escape'){ e.preventDefault(); cerrar(); }
+    return;
+  }
+  if($('#puerta').classList.contains('fuera') === false){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); entrar(); }
+    return;
+  }
+  switch(e.key){
+    case 'ArrowDown': case 's': e.preventDefault(); moverArco(1); break;
+    case 'ArrowUp':   case 'w': e.preventDefault(); moverArco(-1); break;
+    case 'ArrowRight': case 'd': e.preventDefault(); moverTomo(1); break;
+    case 'ArrowLeft':  case 'a': e.preventDefault(); moverTomo(-1); break;
+    case 'Home': e.preventDefault(); irArco(0); break;
+    case 'End':  e.preventDefault(); irArco(TOTAL-1); break;
+    case 'Enter': case ' ': e.preventDefault(); abrir(); break;
+  }
+});
+
+let acum = 0, tRueda = 0;
+window.addEventListener('wheel', e=>{
+  if(lectorAbierto || !listo) return;
+  acum += e.deltaY;
+  const ahora = performance.now();
+  if(Math.abs(acum) > 42 && ahora - tRueda > 150){
+    moverArco(acum > 0 ? 1 : -1); acum = 0; tRueda = ahora;
+  }
+}, {passive:true});
+
+// deslizar: vertical en la rueda = arcos, horizontal en el panel = tomos
+function gesto(el, onV, onH){
+  let y0 = 0, x0 = 0, ok = false;
+  el.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; ok = true; }, {passive:true});
+  el.addEventListener('touchmove', e=>{
+    if(!ok) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if(onV && Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx)){ onV(dy < 0 ? 1 : -1); ok = false; }
+    else if(onH && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ onH(dx < 0 ? 1 : -1); ok = false; }
+  }, {passive:true});
+  el.addEventListener('touchend', ()=>{ ok = false; }, {passive:true});
+}
+gesto(rueda, moverArco, null);
+gesto($('#marco'), null, moverTomo);
+
+
+
+/* =======================================================================
+   LECTOR PDF  (PDF.js  →  visor nativo  →  enlace directo)
+   ======================================================================= */
+const visor = $('#visor');
+let lectorAbierto = false, doc = null, hojas = [], zoom = 1, obs = null, libroAct = null, tarea = null;
+
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = CFG.WORKER;
+
+function aviso(html){ visor.innerHTML = '<div id="aviso">'+html+'</div>'; }
+function herramientas(on){
+  ['#ant','#sig','#menos','#mas'].forEach(s=> $(s).disabled = !on);
+  $('#pag').style.visibility = on ? 'visible' : 'hidden';
+}
+
+async function abrir(){
+  return; // DEMO: no abre los libros
+  const l = volAct();
+  libroAct = l; lectorAbierto = true; zoom = 1;
+  $('#lector').classList.add('abierto');
+  $('#ltit').textContent = 'Re:Zero · Tomo ' + l.n;
+  $('#nueva').href = l.url; $('#baja').href = l.url;
+  musica(false);
+  aviso('<div class="sp"></div>Abriendo el libro…');
+  herramientas(false);
+
+  if(!window.pdfjsLib){ return nativo(l); }
+  try{
+    if(tarea){ try{ tarea.destroy(); }catch(e){} }
+    tarea = pdfjsLib.getDocument({ url:l.url, rangeChunkSize:262144, disableAutoFetch:true });
+    tarea.onProgress = ({loaded,total})=>{
+      if(!total) return;
+      const p = Math.round(loaded/total*100);
+      const n = document.querySelector('#aviso');
+      if(n) n.innerHTML = '<div class="sp"></div>Abriendo el libro… ' + p + '%';
+    };
+    doc = await tarea.promise;
+    construir(l);
+  }catch(err){
+    console.warn('PDF.js no pudo abrir el archivo:', err);
+    nativo(l);
+  }
+}
+
+function nativo(l){
+  doc = null; herramientas(false);
+  visor.innerHTML = '<iframe id="frame" src="'+l.url+'#view=FitH" allow="fullscreen"></iframe>';
+  visor.style.padding = '0'; visor.style.overflow = 'hidden';
+  setTimeout(()=>{
+    const f = document.getElementById('frame');
+    if(f && f.clientHeight < 40){
+      aviso('No se pudo incrustar el lector.<br><br><a class="bt" href="'+l.url+'" target="_blank" rel="noopener">Abrir el PDF ↗</a>');
+    }
+  }, 2600);
+}
+
+async function construir(l){
+  visor.style.padding = ''; visor.style.overflow = 'auto';
+  visor.innerHTML = ''; hojas = []; herramientas(true);
+  if(obs) obs.disconnect();
+
+  const p1 = await doc.getPage(1);
+  const v1 = p1.getViewport({scale:1});
+  const prop = v1.height / v1.width;
+
+  for(let i = 1; i <= doc.numPages; i++){
+    const d = document.createElement('div');
+    d.className = 'hoja'; d.dataset.p = i; d.dataset.estado = '';
+    d.style.aspectRatio = (1/prop).toFixed(4);
+    d.textContent = i;
+    visor.appendChild(d); hojas.push(d);
+  }
+
+  obs = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting) dibujar(e.target); });
+  }, { root:visor, rootMargin:'900px 0px' });
+  hojas.forEach(h=> obs.observe(h));
+
+  $('#pag').textContent = '1 / ' + doc.numPages;
+
+  const guardada = parseInt(localStorage.getItem('rezero:'+l.n) || '1', 10);
+  if(guardada > 1 && guardada <= doc.numPages){
+    setTimeout(()=> hojas[guardada-1].scrollIntoView({block:'start'}), 120);
+  }
+}
+
+let cola = 0;
+async function dibujar(div){
+  if(!doc || div.dataset.estado) return;
+  if(cola > 2){ setTimeout(()=> dibujar(div), 220); return; }
+  div.dataset.estado = 'go'; cola++;
+  try{
+    const n    = parseInt(div.dataset.p, 10);
+    const page = await doc.getPage(n);
+    const base = page.getViewport({scale:1});
+    const ancho = Math.min(visor.clientWidth - 24, 980) * zoom;
+    const dpr  = Math.min(window.devicePixelRatio || 1, 2);
+    const vp   = page.getViewport({ scale:(ancho/base.width)*dpr });
+    const cv   = document.createElement('canvas');
+    cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    await page.render({ canvasContext: cv.getContext('2d', {alpha:false}), viewport: vp }).promise;
+    div.style.aspectRatio = (base.width/base.height).toFixed(4);
+    div.textContent = ''; div.appendChild(cv);
+    div.dataset.estado = 'ok';
+  }catch(e){ div.dataset.estado = ''; }
+  cola--;
+}
+
+function repintar(){
+  if(!doc) return;
+  hojas.forEach(h=>{ h.dataset.estado = ''; h.innerHTML = ''; h.textContent = h.dataset.p; });
+  hojas.forEach(h=>{
+    const r = h.getBoundingClientRect();
+    if(r.bottom > -600 && r.top < window.innerHeight + 600) dibujar(h);
+  });
+}
+
+visor.addEventListener('scroll', ()=>{
+  if(!doc || !hojas.length) return;
+  const medio = visor.scrollTop + visor.clientHeight*0.4;
+  let n = 1;
+  for(let i = 0; i < hojas.length; i++){ if(hojas[i].offsetTop <= medio) n = i+1; else break; }
+  $('#pag').textContent = n + ' / ' + doc.numPages;
+  if(libroAct) localStorage.setItem('rezero:'+libroAct.n, n);
+}, {passive:true});
+
+function saltar(p){
+  if(!doc) return;
+  const n = Math.max(1, Math.min(doc.numPages, p));
+  hojas[n-1].scrollIntoView({behavior:'smooth', block:'start'});
+}
+$('#ant').addEventListener('click', ()=> saltar(parseInt($('#pag').textContent) - 1));
+$('#sig').addEventListener('click', ()=> saltar(parseInt($('#pag').textContent) + 1));
+$('#mas').addEventListener('click',  ()=>{ zoom = Math.min(2.6, zoom + 0.22); repintar(); });
+$('#menos').addEventListener('click',()=>{ zoom = Math.max(0.6, zoom - 0.22); repintar(); });
+
+function cerrar(){
+  lectorAbierto = false;
+  $('#lector').classList.remove('abierto');
+  if(obs) obs.disconnect();
+  if(tarea){ try{ tarea.destroy(); }catch(e){} tarea = null; }
+  doc = null; hojas = []; visor.innerHTML = '';
+  visor.style.padding = ''; visor.style.overflow = 'auto';
+  musica(true);
+}
+$('#cerrar').addEventListener('click', cerrar);
+
+/* =======================================================================
+   PARTÍCULAS (nieve lila / hielo, con alguna chispa carmesí)
+   ======================================================================= */
+const cv = $('#fx'), cx = cv.getContext('2d');
+let motas = [];
+function sembrar(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const n = innerWidth < 760 ? 30 : 70;
+  motas = Array.from({length:n}, (_,i)=>({
+    x: Math.random()*cv.width, y: Math.random()*cv.height,
+    r: Math.random()*1.8 + .5, v: Math.random()*.32 + .08,
+    o: Math.random()*.5 + .14, f: Math.random()*Math.PI*2,
+    c: i % 9 === 0 ? '214,61,102' : (i % 3 === 0 ? '143,208,255' : '215,205,255')
+  }));
+}
+function polvo(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  motas.forEach(m=>{
+    m.y += m.v; m.f += .012; m.x += Math.sin(m.f)*.3;
+    if(m.y > cv.height + 8){ m.y = -8; m.x = Math.random()*cv.width; }
+    cx.beginPath();
+    cx.fillStyle = 'rgba('+m.c+','+(m.o*(.55+.45*Math.sin(m.f*1.7)))+')';
+    cx.arc(m.x, m.y, m.r, 0, 6.2832); cx.fill();
+  });
+  requestAnimationFrame(polvo);
+}
+
+/* =======================================================================
+   ARRANQUE
+   ======================================================================= */
+function entrar(){
+  $('#puerta').classList.add('fuera');
+  $('#app').classList.add('listo');
+  musica(true);
+  setTimeout(()=>{ listo = true; }, 500);
+}
+$('#puerta').addEventListener('click', entrar);
+
+let tRes;
+window.addEventListener('resize', ()=>{
+  clearTimeout(tRes);
+  tRes = setTimeout(()=>{ medir(); pintarRueda(); if(doc) repintar(); }, 180);
+});
+
+medir(); sembrar(); polvo(); irArco(0, true); pintarRueda();
+</script>
+<noscript><p style="padding:40px;font-family:sans-serif;color:#e7e4f3">Activa JavaScript para usar la biblioteca.</p></noscript>
+</body>
+</html>
