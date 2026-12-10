@@ -1,1 +1,859 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070506">
+<title>Demo · Stephen King</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/special-elite/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond/400-italic.css">
+<style>
+:root{
+  --abismo:#070506;
+  --hueso:#d9d3bd;
+  --verde:#e04555;        /* rojo sangre */
+  --verde-claro:#f1e4d3;
+  --musgo:#2a0a0e;
+  --color:#9a1620;        /* sangre seca */
+  --texto:#e4ddd0;
+  --display:"Special Elite","Courier New",Courier,monospace;
+  --cuerpo:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --item-h:76px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--abismo);color:var(--texto);font-family:var(--cuerpo);
+  overflow:hidden;overscroll-behavior:none;
+}
+img{display:block;max-width:100%}
+button,a.btn{font-family:var(--ui);cursor:pointer}
+
+/* ---------- fondo ---------- */
+#fondo{position:fixed;inset:0;z-index:0;overflow:hidden;background:#070506}
+#fondo .capa{
+  position:absolute;inset:-8%;background-size:cover;background-position:center;
+  filter:blur(46px) saturate(.55) brightness(.36);
+  opacity:0;transition:opacity 1.2s ease;transform:scale(1.12);
+}
+#fondo .capa.on{opacity:1}
+#fondo::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(1100px 760px at 74% 44%, rgba(120,16,24,.26), transparent 62%),
+    radial-gradient(900px 620px at 8% 86%, rgba(40,6,10,.7), transparent 70%),
+    linear-gradient(180deg, rgba(4,2,3,.86), rgba(4,2,3,.52) 40%, rgba(4,2,3,.94));
+}
+/* niebla que se arrastra */
+.niebla{
+  position:absolute;left:-30%;width:160%;height:46%;pointer-events:none;z-index:1;
+  background:
+    radial-gradient(ellipse 28% 55% at 20% 50%, rgba(165,170,180,.13), transparent 70%),
+    radial-gradient(ellipse 34% 60% at 58% 45%, rgba(145,150,165,.10), transparent 72%),
+    radial-gradient(ellipse 26% 50% at 86% 55%, rgba(180,185,195,.12), transparent 70%);
+  filter:blur(22px);
+}
+.niebla.a{bottom:-8%;animation:deriva 46s linear infinite alternate}
+.niebla.b{bottom:18%;opacity:.7;animation:deriva 68s linear infinite alternate-reverse}
+@keyframes deriva{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
+/* viñeta que respira + grano */
+#vineta{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(0,0,0,.78) 100%);
+  animation:respira 9s ease-in-out infinite;
+}
+@keyframes respira{0%,100%{opacity:.82}50%{opacity:1}}
+#grano{
+  position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.09;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ---------- layout ---------- */
+#app{
+  position:relative;z-index:2;height:100%;display:grid;
+  grid-template-columns:minmax(360px,44%) 1fr;
+  grid-template-areas:"rueda arte";
+  opacity:0;transition:opacity 1.2s ease .1s;
+}
+#app.listo{opacity:1}
+
+/* ---------- panel arte ---------- */
+#arte{
+  grid-area:arte;position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;padding:34px 40px 50px;min-height:0;
+}
+#marco{
+  position:relative;flex:1 1 0;min-height:0;width:100%;max-width:520px;
+  container-type:size;
+}
+#marco .portada{
+  /* todas las portadas ocupan exactamente el mismo rectángulo (proporción 2:3) */
+  --h:min(100cqh, 150cqw);
+  position:absolute;inset:0;margin:auto;
+  height:var(--h);width:calc(var(--h) * 2 / 3);
+  object-fit:cover;object-position:center top;border-radius:4px;background:#110709;
+  box-shadow:0 34px 80px rgba(0,0,0,.85), 0 0 0 1px rgba(224,69,85,.34), 0 0 80px rgba(150,20,28,.22);
+  opacity:0;transform:translateY(18px) scale(.97);filter:saturate(.95) contrast(1.04);
+  transition:opacity .7s ease, transform .7s cubic-bezier(.22,.9,.3,1);
+}
+#marco .portada.on{opacity:1;transform:none}
+@supports not (height:1cqh){
+  #marco{display:flex;align-items:center;justify-content:center}
+  #marco .portada{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;inset:auto}
+}
+#ficha{text-align:center;max-width:540px;width:100%}
+#ficha .tomo{
+  font-family:var(--ui);font-size:11px;letter-spacing:.38em;text-transform:uppercase;
+  color:var(--verde);opacity:.85;margin-bottom:8px;
+}
+#ficha h1{
+  font-family:var(--display);font-weight:400;line-height:1.18;
+  font-size:clamp(18px,2vw,28px);color:var(--verde-claro);
+  text-shadow:0 0 30px rgba(224,69,85,.4), 0 2px 3px rgba(0,0,0,.6);
+}
+#ficha .sub{font-size:17px;opacity:.6;margin-top:8px;font-style:italic}
+#leer{
+  margin-top:16px;display:inline-flex;align-items:center;gap:10px;
+  padding:13px 30px;border:1px solid rgba(224,69,85,.5);border-radius:2px;
+  background:linear-gradient(180deg,rgba(224,69,85,.14),rgba(224,69,85,.03));
+  color:var(--verde-claro);font-size:12.5px;letter-spacing:.24em;text-transform:uppercase;
+  font-weight:600;transition:.3s;text-decoration:none;
+}
+#leer:hover{background:var(--verde);color:#1a0508;border-color:var(--verde);box-shadow:0 0 34px rgba(224,69,85,.45)}
+
+/* ---------- rueda ---------- */
+#rueda{
+  grid-area:rueda;position:relative;min-height:0;overflow:hidden;
+  display:flex;align-items:center;touch-action:pan-y;
+}
+#rueda::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg, rgba(4,2,3,.6), transparent 72%);
+}
+#haz{
+  position:absolute;left:0;right:6%;top:50%;height:var(--item-h);
+  transform:translateY(-50%);pointer-events:none;
+  background:linear-gradient(90deg, rgba(224,69,85,.15), rgba(224,69,85,.03) 55%, transparent);
+  border-top:1px solid rgba(224,69,85,.18);border-bottom:1px solid rgba(224,69,85,.18);
+}
+#haz::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--verde);box-shadow:0 0 18px var(--verde), 0 0 36px rgba(150,20,28,.35)}
+#pista{position:absolute;inset:0}
+.item{
+  position:absolute;left:0;width:94%;height:var(--item-h);
+  top:calc(50% - (var(--item-h) / 2));
+  display:flex;align-items:center;gap:16px;padding:0 20px 0 30px;
+  transform-origin:left center;cursor:pointer;will-change:transform,opacity;
+  transition:transform .5s cubic-bezier(.22,.85,.28,1), opacity .45s ease, filter .45s ease;
+}
+.item .num{
+  flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(224,69,85,.34);font-family:var(--ui);font-size:12px;font-weight:700;
+  color:rgba(224,69,85,.75);background:rgba(14,6,8,.6);transition:.3s;
+}
+.item .tit{
+  font-family:var(--display);font-size:15px;line-height:1.16;font-weight:400;
+  color:rgba(228,221,208,.55);transition:.3s;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.item.sel .tit{color:var(--verde-claro);font-weight:400;font-size:18px;text-shadow:0 0 28px rgba(224,69,85,.5)}
+.item.sel .num{border-color:var(--verde);color:#1a0508;background:var(--verde);box-shadow:0 0 22px rgba(224,69,85,.55)}
+.item:not(.sel){filter:blur(.4px)}
+
+/* ---------- hud ---------- */
+#hud{
+  position:fixed;z-index:5;left:0;right:0;bottom:0;padding:14px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  font-family:var(--ui);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(228,221,208,.4);pointer-events:none;
+}
+#hud .k{
+  display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;margin:0 3px;
+  border:1px solid rgba(228,221,208,.2);border-radius:4px;font-size:10px;color:rgba(228,221,208,.6);
+}
+#son{
+  pointer-events:auto;background:rgba(14,6,8,.65);border:1px solid rgba(224,69,85,.3);
+  color:var(--verde);border-radius:999px;padding:8px 16px;font-size:11px;letter-spacing:.16em;
+}
+#son:hover{background:rgba(224,69,85,.18)}
+#pos{font-family:var(--display);color:var(--verde);font-size:13px;letter-spacing:.2em}
+
+/* ---------- puerta ---------- */
+#puerta{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(900px 600px at 50% 46%, #2a0c10, #040203 74%);
+  cursor:pointer;transition:opacity 1s ease, visibility 1s;padding:24px;
+}
+#puerta.fuera{opacity:0;visibility:hidden;pointer-events:none}
+#puerta .marca{font-family:var(--ui);font-size:11px;letter-spacing:.46em;color:var(--verde);opacity:.8;text-transform:uppercase}
+#puerta h2{
+  font-family:var(--display);font-weight:400;color:var(--verde-claro);margin:18px 0 16px;
+  font-size:clamp(30px,6.4vw,60px);line-height:1.08;letter-spacing:.02em;
+  text-shadow:0 0 54px rgba(224,69,85,.45), 0 0 100px rgba(150,20,28,.18);
+  animation:parpadeo 7s infinite;
+}
+@keyframes parpadeo{
+  0%,86%,100%{opacity:1}
+  87%{opacity:.55}88%{opacity:1}90%{opacity:.7}91%{opacity:1}
+}
+#puerta p{font-size:clamp(18px,2.3vw,23px);opacity:.72;font-style:italic;max-width:560px;margin:0 auto;line-height:1.55;white-space:pre-line}
+#puerta .entrar{
+  margin-top:36px;display:inline-block;padding:15px 44px;border-radius:2px;
+  border:1px solid rgba(224,69,85,.5);color:var(--verde-claro);font-family:var(--ui);
+  font-size:12px;letter-spacing:.3em;text-transform:uppercase;
+  animation:latir 3.2s ease-in-out infinite;
+}
+@keyframes latir{0%,100%{box-shadow:0 0 0 rgba(224,69,85,0)}50%{box-shadow:0 0 44px rgba(224,69,85,.4)}}
+
+/* ---------- lector ---------- */
+#lector{
+  position:fixed;inset:0;z-index:60;background:#080405;display:none;
+  grid-template-rows:auto 1fr;
+}
+#lector.abierto{display:grid}
+#barra{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap;
+  background:rgba(10,5,7,.97);border-bottom:1px solid rgba(224,69,85,.2);
+  font-family:var(--ui);
+}
+#barra .tit{
+  font-family:var(--display);color:var(--verde-claro);font-size:15px;
+  flex:1 1 180px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bt{
+  background:rgba(224,69,85,.1);border:1px solid rgba(224,69,85,.3);color:var(--verde-claro);
+  border-radius:6px;padding:8px 13px;font-size:12px;text-decoration:none;display:inline-flex;
+  align-items:center;gap:6px;white-space:nowrap;transition:.2s;
+}
+.bt:hover{background:rgba(224,69,85,.26)}
+.bt:disabled{opacity:.3;cursor:default}
+#pag{font-size:12px;color:rgba(228,221,208,.65);min-width:74px;text-align:center}
+#visor{
+  position:relative;overflow:auto;background:#110709;padding:16px 10px 60px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  min-height:0;-webkit-overflow-scrolling:touch;
+}
+.hoja{
+  background:#fff;box-shadow:0 10px 34px rgba(0,0,0,.6);width:100%;max-width:980px;
+  display:grid;place-items:center;color:#777;font-family:var(--ui);font-size:12px;
+}
+.hoja canvas{display:block;width:100%;height:auto}
+#frame{flex:1 1 auto;width:100%;height:100%;min-height:0;border:0;background:#110709}
+#aviso{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;
+  font-family:var(--ui);font-size:13px;color:rgba(228,221,208,.8);max-width:420px;padding:26px;
+  background:rgba(10,5,7,.92);border:1px solid rgba(224,69,85,.25);border-radius:12px;
+}
+#aviso .sp{
+  width:30px;height:30px;margin:0 auto 14px;border-radius:50%;
+  border:2px solid rgba(224,69,85,.25);border-top-color:var(--verde);animation:gira .8s linear infinite;
+}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* ---------- movil ---------- */
+@media (max-width:900px){
+  :root{--item-h:62px}
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,52vh) minmax(0,1fr);grid-template-areas:"arte" "rueda"}
+  #arte{padding:18px 18px 8px;gap:10px}
+  #ficha h1{font-size:clamp(18px,5.2vw,26px)}
+  #ficha .sub{font-size:14px;margin-top:4px}
+  #leer{margin-top:10px;padding:11px 24px}
+  .item{width:100%;padding:0 14px 0 18px;gap:12px}
+  .item .tit{font-size:15px}
+  .item.sel .tit{font-size:17px}
+  .item .num{width:29px;height:29px;font-size:11px}
+  #hud{font-size:10px;padding:10px 14px}
+  #hud .pistas{display:none}
+  #barra{padding:8px 10px;gap:7px}
+  #barra .tit{flex-basis:100%;font-size:14px;order:-1}
+  .bt{padding:7px 11px;font-size:11.5px}
+}
+@media (max-height:620px) and (min-width:901px){ :root{--item-h:58px} }
+@media (prefers-reduced-motion:reduce){
+  .niebla,#vineta,#puerta h2,#puerta .entrar{animation:none}
+}
+
+/* rueda: título + subtítulo */
+.item .txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.item .rng{
+  font-family:var(--ui);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(224,69,85,.55);transition:.3s;
+}
+.item.sel .rng{color:var(--verde)}
+/* tira de tomos de una saga */
+#tomos{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.mini{
+  position:relative;width:46px;height:64px;border-radius:4px;overflow:hidden;padding:0;
+  border:1px solid rgba(224,69,85,.28);background:rgba(20,7,10,.75);
+  opacity:.5;transition:.25s;
+}
+.mini img{width:100%;height:100%;object-fit:cover}
+.mini span{
+  position:absolute;left:0;right:0;bottom:0;text-align:center;padding:2px 0;
+  font:700 10px var(--ui);color:var(--verde-claro);background:rgba(7,5,6,.8);
+}
+.mini:hover{opacity:.85}
+.mini.on{opacity:1;border-color:var(--verde);box-shadow:0 0 22px rgba(224,69,85,.6);transform:translateY(-4px)}
+@media (max-width:900px){
+  #ficha{overflow:hidden}
+  #tomos{gap:7px;margin-top:8px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 2px}
+  .mini{flex:none;width:34px;height:48px}
+  #ficha .tomo{margin-bottom:4px}
+  .item .tit{font-size:13px}
+  .item.sel .tit{font-size:15px}
+  .item .rng{font-size:9.5px}
+}
+
+/* altura constante: ningún texto largo puede cambiar el tamaño del marco de la portada */
+#ficha .tomo,#ficha h1,#ficha .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+
+<div id="fondo">
+  <div class="capa" id="capaA"></div><div class="capa" id="capaB"></div>
+  <div class="niebla b"></div><div class="niebla a"></div>
+</div>
+<canvas id="fx"></canvas>
+<div id="vineta"></div>
+<div id="grano"></div>
+
+<main id="app">
+  <section id="arte">
+    <div id="marco">
+      <img class="portada" id="portA" alt="" decoding="async">
+      <img class="portada" id="portB" alt="" decoding="async">
+    </div>
+    <div id="ficha">
+      <div class="tomo" id="tomo">Libro I</div>
+      <h1 id="titulo">—</h1>
+      <div class="sub" id="sub">—</div>
+      <div id="tomos"></div>
+    </div>
+  </section>
+
+  <section id="rueda">
+    <div id="haz"></div>
+    <div id="pista"></div>
+  </section>
+</main>
+
+<div id="hud">
+  <button id="son">♪ Sonido</button>
+  <div class="pistas"><span class="k">↑</span><span class="k">↓</span> libros &nbsp;·&nbsp; <span class="k">←</span><span class="k">→</span> tomos</div>
+  <div id="pos">1 / 14</div>
+</div>
+
+<div id="puerta">
+  <div>
+    <div class="marca">Biblioteca de Castle Rock</div>
+    <h2>Stephen King</h2>
+    <p id="frase"></p>
+    <div class="entrar">Pulsa para entrar</div>
+  </div>
+</div>
+
+<div id="lector">
+  <div id="barra">
+    <button class="bt" id="cerrar">← Volver</button>
+    <div class="tit" id="ltit"></div>
+    <button class="bt" id="ant">‹</button>
+    <span id="pag">— / —</span>
+    <button class="bt" id="sig">›</button>
+    <button class="bt" id="menos">A−</button>
+    <button class="bt" id="mas">A+</button>
+    <a class="bt" id="nueva" target="_blank" rel="noopener">Abrir ↗</a>
+    <a class="bt" id="baja" download>Descargar</a>
+  </div>
+  <div id="visor"><div id="aviso"><div class="sp"></div>Abriendo el libro…</div></div>
+</div>
+
+<script>
+/* =======================================================================
+   AJUSTES RÁPIDOS
+   ======================================================================= */
+const CFG = {
+  BASE    : 'https://pub-02e1345ecdc6416c8f29abb18d8cddf8.r2.dev/libros/stephen/',
+  MUSICA  : '../king/ste1.mp3',   // bgm de fondo (en la carpeta king)
+  SONIDO  : '../king/ste2.mp3',   // suena al cambiar de libro
+  SFX_MS  : 2200,         // duración del sonido al cambiar (0 = completo)
+  VOL_MUS : 0.38,
+  VOL_SFX : 0.80,
+  WORKER  : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  AUTOR   : 'Stephen King',
+  // Frase de la puerta de entrada (\n separa líneas)
+  FRASE   : 'Todo pueblo pequeño guarda algo en el sótano.\nEl tuyo también.'
+};
+
+/* Cada entrada de la rueda es un libro suelto o una saga (varios tomos).
+   Los nombres de archivo en R2 se declaran tal cual (V = id, título, subtítulo, año, pdf, portada). */
+const enc = f => CFG.BASE + encodeURIComponent(f).replace(/'/g, '%27');
+const V = (id, tit, sub, anio, pdf, img) => ({id, tit, sub, anio, url:enc(pdf), imgs:[enc(img)]});
+const SOLO = (id, tit, sub, anio, pdf, img) => ({tit, rng:String(anio), tomos:[V(id, tit, sub, anio, pdf, img)]});
+
+const ENTRADAS = [
+  SOLO('carrie',  'Carrie', '', 1974, 'carrie king.pdf', 'carrie.png'),
+  SOLO('salem',   "El misterio de Salem's Lot", "Salem's Lot", 1975,
+       "El misterio de Salem's Lot - King, Stephen.pdf", 'elmisteriodesalem.png'),
+  {tit:'El Resplandor', rng:'Saga · 2 libros', tomos:[
+    V('resplandor', 'El resplandor', 'The Shining',   1977, 'El resplandor.pdf', 'elresplandor.png'),
+    V('sueno',      'Doctor Sueño',  'Doctor Sleep',  2013, 'Doctor Sueno - Stephen King.pdf', 'doctorsueno.png')
+  ]},
+  SOLO('apocalipsis', 'Apocalipsis', 'The Stand', 1978, 'Apocalipsis - Stephen King.pdf', 'apocalipsis.png'),
+  SOLO('niebla',  'La niebla', 'The Mist', 1980, 'La niebla.pdf', 'la niebla.png'),
+  SOLO('cujo',    'Cujo', '', 1981, 'Cujo - Stephen King.pdf', 'cujo.png'),
+  {tit:'La Torre Oscura', rng:'Saga · 6 tomos', tomos:[
+    V('torre1', 'La hierba del diablo', 'La Torre Oscura I · The Gunslinger',               1982, 'La torre oscura 01 - La hierba.pdf',  'latorreoscura1.png'),
+    V('torre2', 'La invocación',        'La Torre Oscura II · The Drawing of the Three',     1987, 'La torre oscura 02 - La invocac.pdf', 'latorreoscura2.png'),
+    V('torre3', 'Las tierras baldías',  'La Torre Oscura III · The Waste Lands',             1991, 'La torre oscura 03 - Las tierra.pdf', 'latorreoscura3.png'),
+    V('torre4', 'La bola de cristal',   'La Torre Oscura IV · Wizard and Glass',             1997, 'La torre oscura 04 - La bola de.pdf', 'latorreoscura4.png'),
+    V('torre5', 'Lobos del Calla',      'La Torre Oscura V · Wolves of the Calla',           2003, 'La torre oscura 05 - Lobos del.pdf',  'latorreoscura5.png'),
+    V('torre6', 'Canción de Susannah',  'La Torre Oscura VI · Song of Susannah',             2004, 'La torre oscura 06 - Cancion de.pdf', 'latorreoscura6.png')
+  ]},
+  SOLO('estaciones', 'Las cuatro estaciones', 'Different Seasons', 1982, 'Las cuatro estaciones (1982).pdf', 'lascuatroestaciones.png'),
+  SOLO('cementerio', 'Cementerio de animales', 'Pet Sematary', 1983, 'cementeriodeanimales.pdf', 'cementeriodeanimales.png'),
+  SOLO('it',      'It', 'It (Eso)', 1986, 'Stephen-King-IT.pdf', 'it.png'),
+  SOLO('misery',  'Misery', '', 1987, 'misery.pdf', 'misery.png'),
+  SOLO('milla',   'La milla verde', 'The Green Mile', 1996, 'la-milla-verde.pdf', 'lamillaverde.png'),
+  SOLO('cupula',  'La cúpula', 'Under the Dome', 2009, 'La Cupula - Stephen King.pdf', 'lacupula.png'),
+  SOLO('k221163', '22/11/63', '11/22/63', 2011, '221163.pdf', '221163.png')
+];
+
+const $ = s => document.querySelector(s);
+const TOTAL = ENTRADAS.length;
+let idx = 0, ti = 0, listo = false;
+const entrada = ()=> ENTRADAS[idx];
+const volAct  = ()=> ENTRADAS[idx].tomos[ti];
+
+$('#frase').textContent = CFG.FRASE;
+
+/* =======================================================================
+   AUDIO
+   ======================================================================= */
+const mus = new Audio(CFG.MUSICA); mus.loop = true; mus.volume = 0; mus.preload = 'auto';
+const sfx = new Audio(CFG.SONIDO); sfx.volume = CFG.VOL_SFX; sfx.preload = 'auto';
+let silencio = false, tSfx = null, tFade = null;
+
+function fade(el, a, ms){
+  clearInterval(el._f);
+  const ini = el.volume, t0 = performance.now();
+  el._f = setInterval(()=>{
+    const p = Math.min(1, (performance.now()-t0)/ms);
+    el.volume = Math.max(0, Math.min(1, ini + (a-ini)*p));
+    if(p>=1) clearInterval(el._f);
+  }, 30);
+}
+function musica(on){
+  if(on && !silencio){ mus.play().catch(()=>{}); fade(mus, CFG.VOL_MUS, 900); }
+  else { fade(mus, 0, 400); setTimeout(()=>{ if(mus.volume<0.02) mus.pause(); }, 450); }
+}
+function pitido(){
+  if(silencio) return;
+  clearTimeout(tSfx); clearTimeout(tFade);
+  try{ sfx.pause(); sfx.currentTime = 0; sfx.volume = CFG.VOL_SFX; sfx.play().catch(()=>{}); }catch(e){}
+  fade(mus, CFG.VOL_MUS*0.35, 160);
+  tFade = setTimeout(()=>{ if(!lectorAbierto) fade(mus, CFG.VOL_MUS, 900); }, 500);
+  if(CFG.SFX_MS > 0){
+    tSfx = setTimeout(()=>{ fade(sfx, 0, 450); setTimeout(()=>{ sfx.pause(); sfx.volume = CFG.VOL_SFX; }, 470); }, CFG.SFX_MS);
+  }
+}
+$('#son').addEventListener('click', e=>{
+  e.stopPropagation(); silencio = !silencio;
+  $('#son').textContent = silencio ? '♪ Silencio' : '♪ Sonido';
+  if(silencio){ mus.pause(); sfx.pause(); } else if(!lectorAbierto){ musica(true); }
+});
+
+/* =======================================================================
+   RUEDA
+   ======================================================================= */
+const pista = $('#pista'), rueda = $('#rueda');
+let M = { radio:460, ang:12, vis:3 };
+
+function medir(){
+  const movil = window.matchMedia('(max-width:900px)').matches;
+  const h = rueda.clientHeight || 600;
+  M.vis   = movil ? 2 : 3;
+  M.ang   = movil ? 15 : 11;
+  M.radio = Math.max(200, Math.min(h * 0.60, 520));
+}
+
+const nodos = ENTRADAS.map((g,i)=>{
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.innerHTML = '<span class="num">'+(i+1)+'</span><span class="txt"><span class="tit">'+g.tit+'</span><span class="rng">'+g.rng+'</span></span>';
+  d.addEventListener('click', ()=>{ if(i === idx) abrir(); else ir(i); });
+  pista.appendChild(d);
+  return d;
+});
+
+function delta(i){ return ((i - idx + TOTAL*1.5) % TOTAL) - TOTAL/2; }
+
+function pintarRueda(){
+  nodos.forEach((el,i)=>{
+    const d  = delta(i);
+    const a  = d * M.ang * Math.PI/180;
+    const y  = M.radio * Math.sin(a);
+    const x  = -(M.radio - M.radio*Math.cos(a)) * 0.8;
+    const ad = Math.abs(d);
+    const es = Math.max(.6, 1 - ad*0.11);
+    const op = ad > M.vis + .6 ? 0 : Math.max(0, 1 - ad*0.26);
+    el.style.transform = 'translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+(d*M.ang*0.55).toFixed(2)+'deg) scale('+es.toFixed(3)+')';
+    el.style.opacity = op;
+    el.style.pointerEvents = op < .12 ? 'none' : 'auto';
+    el.classList.toggle('sel', i === idx);
+  });
+}
+
+/* =======================================================================
+   PANEL DE ARTE
+   ======================================================================= */
+let frente = 0;
+const ports = [$('#portA'), $('#portB')];
+const capas = [$('#capaA'), $('#capaB')];
+
+// Prueba varias rutas hasta que una cargue (y recuerda la que funcionó).
+function resolverImg(l, ok, mal){
+  if(l.imgOk) return ok(l.imgOk);
+  const cand = l.imgs.slice();
+  (function probar(){
+    if(!cand.length) return mal();
+    const u = cand.shift(), t = new Image();
+    t.onload  = ()=>{ l.imgOk = u; ok(u); };
+    t.onerror = probar;
+    t.src = u;
+  })();
+}
+
+function construirTira(){
+  const cont = $('#tomos'); cont.innerHTML = '';
+  const g = entrada();
+  // libro suelto: se reserva el mismo espacio que una saga, para que TODAS las portadas midan igual
+  if(g.tomos.length < 2){
+    const h = document.createElement('div'); h.className = 'mini'; h.style.visibility = 'hidden';
+    cont.appendChild(h); return;
+  }
+  g.tomos.forEach((v,i)=>{
+    const b = document.createElement('button');
+    b.className = 'mini'; b.title = v.tit;
+    const im = document.createElement('img'); im.alt = v.tit; im.decoding = 'async';
+    const sp = document.createElement('span'); sp.textContent = i + 1;
+    b.appendChild(im); b.appendChild(sp);
+    b.addEventListener('click', ()=> irTomo(i));
+    cont.appendChild(b);
+    resolverImg(v, u=>{ im.src = u; }, ()=>{});
+  });
+}
+
+function pintarArte(rehacer){
+  const g = entrada(), v = volAct();
+  $('#tomo').textContent = g.tomos.length > 1
+    ? g.tit + ' · tomo ' + (ti+1) + ' de ' + g.tomos.length
+    : 'Libro ' + (idx+1) + ' de ' + TOTAL;
+  $('#titulo').textContent = v.tit;
+  $('#sub').textContent    = [v.sub, v.anio].filter(Boolean).join(' · ');
+  $('#nueva').href = v.url; $('#baja').href = v.url;
+  $('#pos').textContent = (idx+1) + ' / ' + TOTAL;
+
+  if(rehacer) construirTira();
+  [...$('#tomos').children].forEach((b,i)=> b.classList.toggle('on', i === ti));
+
+  const sig = 1 - frente, img = ports[sig], cap = capas[sig];
+  resolverImg(v, u=>{
+    if(volAct() !== v) return;               // ya cambió de libro o tomo
+    img.src = u; img.alt = 'Portada de ' + v.tit;
+    cap.style.backgroundImage = 'url("'+u+'")';
+    ports[frente].classList.remove('on'); capas[frente].classList.remove('on');
+    img.classList.add('on'); cap.classList.add('on');
+    frente = sig;
+  }, ()=>{
+    console.warn('No se encontró la portada de', v.tit, '→ revisa:', v.imgs);
+    ports[frente].classList.remove('on'); capas[frente].classList.remove('on');
+  });
+
+  [idx+1, idx-1].forEach(k=> resolverImg(ENTRADAS[(k + TOTAL) % TOTAL].tomos[0], ()=>{}, ()=>{}));
+}
+
+/* =======================================================================
+   NAVEGACIÓN
+   ======================================================================= */
+function ir(n, mudo){
+  const ant = idx;
+  idx = (n + TOTAL) % TOTAL;
+  if(idx === ant && listo) return;
+  ti = 0;
+  pintarRueda(); pintarArte(true);
+  if(listo && !mudo) pitido();
+}
+const mover = p => ir(idx + p);
+
+function irTomo(i){
+  const t = entrada().tomos;
+  if(t.length < 2) return;
+  const n = (i + t.length) % t.length;
+  if(n === ti) return;
+  ti = n; pintarArte(false);
+  if(listo) pitido();
+}
+const moverTomo = p => irTomo(ti + p);
+
+document.addEventListener('keydown', e=>{
+  if(lectorAbierto){
+    if(e.key === 'Escape'){ e.preventDefault(); cerrar(); }
+    return;
+  }
+  if($('#puerta').classList.contains('fuera') === false){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); entrar(); }
+    return;
+  }
+  switch(e.key){
+    case 'ArrowDown': case 's': e.preventDefault(); mover(1); break;
+    case 'ArrowUp':   case 'w': e.preventDefault(); mover(-1); break;
+    case 'ArrowRight': case 'd': e.preventDefault(); moverTomo(1); break;
+    case 'ArrowLeft':  case 'a': e.preventDefault(); moverTomo(-1); break;
+    case 'Home': e.preventDefault(); ir(0); break;
+    case 'End':  e.preventDefault(); ir(TOTAL-1); break;
+    case 'Enter': case ' ': e.preventDefault(); abrir(); break;
+  }
+});
+
+let acum = 0, tRueda = 0;
+window.addEventListener('wheel', e=>{
+  if(lectorAbierto || !listo) return;
+  acum += e.deltaY;
+  const ahora = performance.now();
+  if(Math.abs(acum) > 42 && ahora - tRueda > 150){
+    mover(acum > 0 ? 1 : -1); acum = 0; tRueda = ahora;
+  }
+}, {passive:true});
+
+let tY = 0, tX = 0, tOk = false;
+rueda.addEventListener('touchstart', e=>{ tY = e.touches[0].clientY; tX = e.touches[0].clientX; tOk = true; }, {passive:true});
+rueda.addEventListener('touchmove', e=>{
+  if(!tOk) return;
+  const dy = e.touches[0].clientY - tY, dx = e.touches[0].clientX - tX;
+  if(Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx)){ mover(dy < 0 ? 1 : -1); tOk = false; }
+}, {passive:true});
+rueda.addEventListener('touchend', ()=>{ tOk = false; }, {passive:true});
+
+// deslizar horizontalmente sobre la portada = cambiar de tomo (en sagas)
+(function(){
+  let x0 = 0, y0 = 0, ok = false;
+  const m = $('#marco');
+  m.addEventListener('touchstart', e=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; ok = true; }, {passive:true});
+  m.addEventListener('touchmove', e=>{
+    if(!ok) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ moverTomo(dx < 0 ? 1 : -1); ok = false; }
+  }, {passive:true});
+  m.addEventListener('touchend', ()=>{ ok = false; }, {passive:true});
+})();
+
+
+
+/* =======================================================================
+   LECTOR PDF  (PDF.js  →  visor nativo  →  enlace directo)
+   ======================================================================= */
+const visor = $('#visor');
+let lectorAbierto = false, doc = null, hojas = [], zoom = 1, obs = null, libroAct = null, tarea = null;
+
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = CFG.WORKER;
+
+function aviso(html){ visor.innerHTML = '<div id="aviso">'+html+'</div>'; }
+function herramientas(on){
+  ['#ant','#sig','#menos','#mas'].forEach(s=> $(s).disabled = !on);
+  $('#pag').style.visibility = on ? 'visible' : 'hidden';
+}
+
+async function abrir(){
+  return; // DEMO: no abre los libros
+  const l = volAct();
+  libroAct = l; lectorAbierto = true; zoom = 1;
+  $('#lector').classList.add('abierto');
+  $('#ltit').textContent = l.tit;
+  $('#nueva').href = l.url; $('#baja').href = l.url;
+  musica(false);
+  aviso('<div class="sp"></div>Abriendo el libro…');
+  herramientas(false);
+
+  if(!window.pdfjsLib){ return nativo(l); }
+  try{
+    if(tarea){ try{ tarea.destroy(); }catch(e){} }
+    tarea = pdfjsLib.getDocument({ url:l.url, rangeChunkSize:262144, disableAutoFetch:true });
+    tarea.onProgress = ({loaded,total})=>{
+      if(!total) return;
+      const p = Math.round(loaded/total*100);
+      const n = document.querySelector('#aviso');
+      if(n) n.innerHTML = '<div class="sp"></div>Abriendo el libro… ' + p + '%';
+    };
+    doc = await tarea.promise;
+    construir(l);
+  }catch(err){
+    console.warn('PDF.js no pudo abrir el archivo:', err);
+    nativo(l);
+  }
+}
+
+function nativo(l){
+  doc = null; herramientas(false);
+  visor.innerHTML = '<iframe id="frame" src="'+l.url+'#view=FitH" allow="fullscreen"></iframe>';
+  visor.style.padding = '0'; visor.style.overflow = 'hidden';
+  setTimeout(()=>{
+    const f = document.getElementById('frame');
+    if(f && f.clientHeight < 40){
+      aviso('No se pudo incrustar el lector.<br><br><a class="bt" href="'+l.url+'" target="_blank" rel="noopener">Abrir el PDF ↗</a>');
+    }
+  }, 2600);
+}
+
+async function construir(l){
+  visor.style.padding = ''; visor.style.overflow = 'auto';
+  visor.innerHTML = ''; hojas = []; herramientas(true);
+  if(obs) obs.disconnect();
+
+  const p1 = await doc.getPage(1);
+  const v1 = p1.getViewport({scale:1});
+  const prop = v1.height / v1.width;
+
+  for(let i = 1; i <= doc.numPages; i++){
+    const d = document.createElement('div');
+    d.className = 'hoja'; d.dataset.p = i; d.dataset.estado = '';
+    d.style.aspectRatio = (1/prop).toFixed(4);
+    d.textContent = i;
+    visor.appendChild(d); hojas.push(d);
+  }
+
+  obs = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting) dibujar(e.target); });
+  }, { root:visor, rootMargin:'900px 0px' });
+  hojas.forEach(h=> obs.observe(h));
+
+  $('#pag').textContent = '1 / ' + doc.numPages;
+
+  let guardada = 1;
+  try{ guardada = parseInt(localStorage.getItem('king:'+l.id) || '1', 10); }catch(e){}
+  if(guardada > 1 && guardada <= doc.numPages){
+    setTimeout(()=> hojas[guardada-1].scrollIntoView({block:'start'}), 120);
+  }
+}
+
+let cola = 0;
+async function dibujar(div){
+  if(!doc || div.dataset.estado) return;
+  if(cola > 2){ setTimeout(()=> dibujar(div), 220); return; }
+  div.dataset.estado = 'go'; cola++;
+  try{
+    const n    = parseInt(div.dataset.p, 10);
+    const page = await doc.getPage(n);
+    const base = page.getViewport({scale:1});
+    const ancho = Math.min(visor.clientWidth - 24, 980) * zoom;
+    const dpr  = Math.min(window.devicePixelRatio || 1, 2);
+    const vp   = page.getViewport({ scale:(ancho/base.width)*dpr });
+    const cv   = document.createElement('canvas');
+    cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    await page.render({ canvasContext: cv.getContext('2d', {alpha:false}), viewport: vp }).promise;
+    div.style.aspectRatio = (base.width/base.height).toFixed(4);
+    div.textContent = ''; div.appendChild(cv);
+    div.dataset.estado = 'ok';
+  }catch(e){ div.dataset.estado = ''; }
+  cola--;
+}
+
+function repintar(){
+  if(!doc) return;
+  hojas.forEach(h=>{ h.dataset.estado = ''; h.innerHTML = ''; h.textContent = h.dataset.p; });
+  hojas.forEach(h=>{
+    const r = h.getBoundingClientRect();
+    if(r.bottom > -600 && r.top < window.innerHeight + 600) dibujar(h);
+  });
+}
+
+visor.addEventListener('scroll', ()=>{
+  if(!doc || !hojas.length) return;
+  const medio = visor.scrollTop + visor.clientHeight*0.4;
+  let n = 1;
+  for(let i = 0; i < hojas.length; i++){ if(hojas[i].offsetTop <= medio) n = i+1; else break; }
+  $('#pag').textContent = n + ' / ' + doc.numPages;
+  if(libroAct){ try{ localStorage.setItem('king:'+libroAct.id, n); }catch(e){} }
+}, {passive:true});
+
+function saltar(p){
+  if(!doc) return;
+  const n = Math.max(1, Math.min(doc.numPages, p));
+  hojas[n-1].scrollIntoView({behavior:'smooth', block:'start'});
+}
+$('#ant').addEventListener('click', ()=> saltar(parseInt($('#pag').textContent) - 1));
+$('#sig').addEventListener('click', ()=> saltar(parseInt($('#pag').textContent) + 1));
+$('#mas').addEventListener('click',  ()=>{ zoom = Math.min(2.6, zoom + 0.22); repintar(); });
+$('#menos').addEventListener('click',()=>{ zoom = Math.max(0.6, zoom - 0.22); repintar(); });
+
+function cerrar(){
+  lectorAbierto = false;
+  $('#lector').classList.remove('abierto');
+  if(obs) obs.disconnect();
+  if(tarea){ try{ tarea.destroy(); }catch(e){} tarea = null; }
+  doc = null; hojas = []; visor.innerHTML = '';
+  visor.style.padding = ''; visor.style.overflow = 'auto';
+  musica(true);
+}
+$('#cerrar').addEventListener('click', cerrar);
+
+/* =======================================================================
+   PARTÍCULAS (ceniza que cae, brasas que suben)
+   ======================================================================= */
+const cv = $('#fx'), cx = cv.getContext('2d');
+let motas = [];
+function sembrar(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const n = innerWidth < 760 ? 34 : 80;
+  motas = Array.from({length:n}, (_,i)=>{
+    const brasa = i % 3 === 0;                       // 1 de cada 3 es una brasa que sube
+    return {
+      brasa,
+      x: Math.random()*cv.width, y: Math.random()*cv.height,
+      r: brasa ? Math.random()*1.7 + .6 : Math.random()*2.2 + .6,
+      v: brasa ? -(Math.random()*.55 + .2) : Math.random()*.45 + .15,
+      o: Math.random()*.5 + .2, f: Math.random()*Math.PI*2,
+      c: brasa ? (i % 2 ? '220,60,70' : '170,25,35') : '225,225,230'
+    };
+  });
+}
+function polvo(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  motas.forEach(m=>{
+    m.y += m.v; m.f += m.brasa ? .03 : .012;
+    m.x += Math.sin(m.f)*(m.brasa ? .45 : .35) + (m.brasa ? 0 : .12);
+    if(m.v > 0 && m.y > cv.height + 8){ m.y = -8; m.x = Math.random()*cv.width; }
+    if(m.v < 0 && m.y < -8){ m.y = cv.height + 8; m.x = Math.random()*cv.width; }
+    const a = m.o * (m.brasa ? (.4 + .6*Math.abs(Math.sin(m.f*2))) : (.55 + .45*Math.sin(m.f*1.5)));
+    cx.beginPath();
+    cx.fillStyle = 'rgba('+m.c+','+a+')';
+    cx.arc(m.x, m.y, m.r, 0, 6.2832); cx.fill();
+  });
+  requestAnimationFrame(polvo);
+}
+
+/* =======================================================================
+   ARRANQUE
+   ======================================================================= */
+function entrar(){
+  $('#puerta').classList.add('fuera');
+  $('#app').classList.add('listo');
+  musica(true);
+  setTimeout(()=>{ listo = true; }, 500);
+}
+$('#puerta').addEventListener('click', entrar);
+
+let tRes;
+window.addEventListener('resize', ()=>{
+  clearTimeout(tRes);
+  tRes = setTimeout(()=>{ sembrar(); medir(); pintarRueda(); if(doc) repintar(); }, 180);
+});
+
+medir(); sembrar(); polvo(); ir(0, true); pintarRueda();
+</script>
+<noscript><p style="padding:40px;font-family:sans-serif;color:#d6d3c4">Activa JavaScript para usar la biblioteca.</p></noscript>
+</body>
+</html>
