@@ -607,9 +607,144 @@ html[data-tema="oscuro"] .notificacion{background:var(--acento);color:#0E141C}
   body{background:#fff;color:#000}
   .lienzo-lectura,.tarjeta-versiculo{box-shadow:none;border:none;padding:0}
 }
+
+/* ============================================================
+   PANTALLA DE ENTRADA
+   ============================================================ */
+.puerta{display:none}
+html.con-puerta .puerta{display:grid}
+html.puerta-bloqueo,html.puerta-bloqueo body{overflow:hidden}
+.puerta{
+  position:fixed;inset:0;z-index:100;place-items:center;text-align:center;
+  padding:28px 22px;overflow:hidden;cursor:pointer;color:#FBF6EC;
+  background:
+    radial-gradient(720px 520px at 50% 36%, rgba(217,190,134,.17), transparent 70%),
+    radial-gradient(1000px 640px at 50% 118%, rgba(60,96,140,.5), transparent 70%),
+    linear-gradient(180deg, var(--azul-claro), var(--azul) 72%);
+  transition:opacity .9s ease, visibility .9s, transform .9s cubic-bezier(.22,.61,.36,1);
+}
+.puerta.saliendo{opacity:0;visibility:hidden;pointer-events:none;transform:scale(1.03)}
+.puerta-rayos{
+  position:absolute;left:50%;top:36%;width:130vmax;height:130vmax;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, rgba(217,190,134,.075) 0 3deg, transparent 3deg 15deg);
+  -webkit-mask-image:radial-gradient(circle, #000 0, transparent 36%);
+          mask-image:radial-gradient(circle, #000 0, transparent 36%);
+  animation:puerta-giro 140s linear infinite;
+}
+@keyframes puerta-giro{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.puerta-motas{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.mota{
+  position:absolute;bottom:-12px;left:var(--x);width:var(--s);height:var(--s);
+  border-radius:50%;background:var(--acento-claro);opacity:0;
+  box-shadow:0 0 8px rgba(217,190,134,.85);
+  animation:puerta-sube var(--d) linear var(--r) infinite;
+}
+@keyframes puerta-sube{
+  0%{transform:translateY(0);opacity:0}
+  10%,88%{opacity:var(--o)}
+  100%{transform:translateY(-108vh);opacity:0}
+}
+.puerta-interior{position:relative;max-width:620px;width:100%}
+.puerta-interior > *{
+  opacity:0;transform:translateY(14px);
+  animation:puerta-aparece .9s cubic-bezier(.22,.61,.36,1) forwards;
+}
+.puerta-interior > :nth-child(1){animation-delay:.10s}
+.puerta-interior > :nth-child(2){animation-delay:.25s}
+.puerta-interior > :nth-child(3){animation-delay:.40s}
+.puerta-interior > :nth-child(4){animation-delay:.55s}
+.puerta-interior > :nth-child(5){animation-delay:.75s}
+.puerta-interior > :nth-child(6){animation-delay:1.00s}
+.puerta-interior > :nth-child(7){animation-delay:1.15s}
+@keyframes puerta-aparece{to{opacity:1;transform:none}}
+
+.puerta-emblema{
+  position:relative;width:88px;height:88px;margin:0 auto 26px;border-radius:26px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg, rgba(217,190,134,.2), rgba(217,190,134,.04));
+  border:1px solid rgba(217,190,134,.5);
+  box-shadow:0 22px 50px -12px rgba(0,0,0,.55), 0 0 50px rgba(217,190,134,.22);
+}
+.puerta-emblema::after{
+  content:"";position:absolute;inset:-14px;border-radius:36px;
+  border:1px solid rgba(217,190,134,.35);
+  animation:puerta-halo 4.5s ease-in-out infinite;
+}
+@keyframes puerta-halo{0%,100%{opacity:.15;transform:scale(.96)}50%{opacity:.7;transform:scale(1.05)}}
+.puerta-emblema svg{width:40px;height:40px}
+
+.puerta-etiqueta{
+  margin:0;font-family:var(--sans);font-size:.72rem;font-weight:500;
+  text-transform:uppercase;letter-spacing:.34em;color:var(--acento-claro);opacity:.9;
+}
+.puerta-titulo{
+  margin:10px 0 0;font-family:var(--serif);font-weight:600;line-height:1.02;letter-spacing:.01em;
+  font-size:clamp(2.7rem,9vw,5.4rem);color:#FBF6EC;
+  text-shadow:0 0 44px rgba(217,190,134,.38), 0 2px 3px rgba(0,0,0,.35);
+}
+.puerta-linea{
+  width:min(220px,50%);height:1px;margin:22px auto;
+  background:linear-gradient(90deg, transparent, var(--acento-claro), transparent);
+  position:relative;
+}
+.puerta-linea::after{
+  content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;
+  transform:translate(-50%,-50%) rotate(45deg);background:var(--acento-claro);
+}
+.puerta-versiculo{margin:0 auto;max-width:34ch}
+.puerta-versiculo p{
+  margin:0;font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:clamp(1.3rem,3.4vw,1.75rem);line-height:1.4;color:#F1E8D6;
+}
+.puerta-versiculo cite{
+  display:block;margin-top:10px;font-family:var(--sans);font-style:normal;
+  font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acento-claro);opacity:.8;
+}
+.puerta-boton{
+  margin-top:36px;display:inline-flex;align-items:center;justify-content:center;
+  padding:15px 40px;border-radius:var(--r-full);border:1px solid rgba(217,190,134,.62);
+  background:linear-gradient(180deg, rgba(217,190,134,.22), rgba(217,190,134,.06));
+  color:#FBF6EC;font-family:var(--sans);font-size:.78rem;font-weight:500;
+  letter-spacing:.28em;text-transform:uppercase;
+  animation:puerta-latido 3.2s ease-in-out infinite;
+  transition:background-color var(--trans), color var(--trans), border-color var(--trans);
+}
+.puerta-boton:hover{background:var(--acento-claro);color:#15283F;border-color:var(--acento-claro)}
+@keyframes puerta-latido{0%,100%{box-shadow:0 0 0 rgba(217,190,134,0)}50%{box-shadow:0 0 42px rgba(217,190,134,.4)}}
+.puerta-pie{
+  margin:22px 0 0;font-family:var(--sans);font-size:.78rem;letter-spacing:.06em;
+  color:rgba(251,246,236,.55);
+}
+#contenido:focus{outline:none}
+@media (max-width:520px){
+  .puerta-emblema{width:76px;height:76px;margin-bottom:22px}
+  .puerta-boton{padding:14px 30px;letter-spacing:.22em}
+}
+@media print{ .puerta{display:none !important} }
 </style>
 </head>
 <body>
+<script>document.documentElement.classList.add('con-puerta','puerta-bloqueo');</script>
+
+<div class="puerta" id="puerta" role="dialog" aria-modal="true" aria-labelledby="puerta-titulo" aria-describedby="puerta-versiculo">
+  <div class="puerta-rayos" aria-hidden="true"></div>
+  <div class="puerta-motas" aria-hidden="true"></div>
+  <div class="puerta-interior">
+    <div class="puerta-emblema" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#D9BE86" stroke-width="1.6" stroke-linecap="round"><path d="M12 4v16M7 8h10"/></svg>
+    </div>
+    <p class="puerta-etiqueta">Biblia en español</p>
+    <h2 class="puerta-titulo" id="puerta-titulo">Palabra Serena</h2>
+    <div class="puerta-linea" aria-hidden="true"></div>
+    <blockquote class="puerta-versiculo" id="puerta-versiculo">
+      <p>«Lámpara es a mis pies tu palabra, y lumbrera a mi camino.»</p>
+      <cite>Salmos 119:105</cite>
+    </blockquote>
+    <div><button type="button" class="puerta-boton" id="puerta-boton">Pulsa para entrar</button></div>
+    <p class="puerta-pie">Versículos para cada momento · Biblia completa online</p>
+  </div>
+</div>
 <a class="salto-contenido" href="#contenido">Saltar al contenido</a>
 
 <header class="cabecera">
@@ -2088,6 +2223,54 @@ if (document.readyState === "loading"){
 } else {
   iniciar();
 }
+</script>
+<script>
+/* Pantalla de entrada: se muestra al abrir la página y se cierra con un toque, clic o Enter */
+(function(){
+  const raiz = document.documentElement;
+  const puerta = document.getElementById("puerta");
+  if (!puerta){ raiz.classList.remove("con-puerta","puerta-bloqueo"); return; }
+
+  /* motas doradas que suben */
+  const cont = puerta.querySelector(".puerta-motas");
+  for (let i = 0; i < 22; i++){
+    const m = document.createElement("span");
+    m.className = "mota";
+    m.style.cssText =
+      "--x:" + (Math.random()*100).toFixed(1) + "%;" +
+      "--s:" + (Math.random()*3 + 1.5).toFixed(1) + "px;" +
+      "--d:" + (Math.random()*12 + 10).toFixed(1) + "s;" +
+      "--r:-" + (Math.random()*20).toFixed(1) + "s;" +
+      "--o:" + (Math.random()*.5 + .25).toFixed(2);
+    cont.appendChild(m);
+  }
+
+  /* mientras está abierta, lo de atrás no recibe foco ni lectores de pantalla */
+  const detras = Array.from(document.body.children).filter(n => n !== puerta && n.tagName !== "SCRIPT");
+  detras.forEach(n => { n.inert = true; });
+
+  const boton = document.getElementById("puerta-boton");
+  try { boton.focus({preventScroll:true}); } catch(e){}
+
+  function entrar(){
+    if (puerta.classList.contains("saliendo")) return;
+    puerta.classList.add("saliendo");
+    puerta.setAttribute("aria-hidden", "true");
+    raiz.classList.remove("puerta-bloqueo");
+    detras.forEach(n => { n.inert = false; });
+    const c = document.getElementById("contenido");
+    if (c){ c.setAttribute("tabindex", "-1"); try { c.focus({preventScroll:true}); } catch(e){} }
+    document.removeEventListener("keydown", teclas, true);
+    setTimeout(() => { puerta.remove(); raiz.classList.remove("con-puerta"); }, 1000);
+  }
+  function teclas(e){
+    if (e.key === "Enter" || e.key === " " || e.key === "Escape"){
+      e.preventDefault(); e.stopPropagation(); entrar();
+    }
+  }
+  puerta.addEventListener("click", entrar);
+  document.addEventListener("keydown", teclas, true);
+})();
 </script>
 </body>
 </html>
